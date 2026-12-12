@@ -128,6 +128,7 @@ final class FilterConfigurationTest extends TestCase
     {
         $filter = SelectFilter::make('Active');
         $this->assertFalse($filter->hasCustomPosition());
+        $this->assertNull($filter->getCustomPosition());
         $filter->setFilterPosition('header');
         $this->assertTrue($filter->hasCustomPosition());
         $this->assertSame('header', $filter->getCustomPosition());

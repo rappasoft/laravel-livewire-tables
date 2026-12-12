@@ -19,9 +19,10 @@ trait HasCustomPosition
     }
 
     /**
-     * Returns the custom position of the footer (header or footer)
+     * Returns the custom position of the footer (header or footer),
+     * or null when no custom position has been set.
      */
-    public function getCustomPosition(): string
+    public function getCustomPosition(): ?string
     {
         return $this->filterPosition;
     }
