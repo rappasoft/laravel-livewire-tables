@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-livewire-tables` will be documented in this file
 
-## [Unreleased]
+## [v3.11.0] - 2027-01-01
 
 ### Upgrade Notes
 
@@ -1660,7 +1660,8 @@ Ground Up Rebuild
 
 - Initial release
 
-[Unreleased]: https://github.com/rappasoft/laravel-livewire-tables/compare/v2.15.0...development
+[Unreleased]: https://github.com/rappasoft/laravel-livewire-tables/compare/v3.11.0...master
+[v3.11.0]: https://github.com/rappasoft/laravel-livewire-tables/compare/v3.10.0...v3.11.0
 [2.15.0]: https://github.com/rappasoft/laravel-livewire-tables/compare/v2.15.0...v2.14.0
 [2.14.0]: https://github.com/rappasoft/laravel-livewire-tables/compare/v2.14.0...v2.13.1
 [2.13.1]: https://github.com/rappasoft/laravel-livewire-tables/compare/v2.13.0...v2.13.1

@@ -152,7 +152,7 @@ public function configure(): void
 
 ### browserCallableMethods
 
-Livewire lets the browser call any public method of a component. The configuration methods on this page are only meant to be used from `configure()`, so the package refuses them when they are called from the browser, along with every other package method that the table's own frontend does not need. Methods you define on your own component are not affected.
+Livewire lets the browser call any public method of a component. The configuration methods on this page are only meant to be used from `configure()`, so the package refuses them when they are called from the browser, along with every other package method that the table's own frontend does not need. Your own application actions remain callable except for the configured reorder callback. Submit rows through `storeReorder()` so the table can validate them before calling your callback.
 
 If your frontend calls a package method directly, add it to the list:
 
