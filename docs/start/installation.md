@@ -23,6 +23,12 @@ composer audit
 - Scope `builder()` to the current user's records. Check permissions in every [bulk action](../bulk-actions/processing-bulk-actions.md) and reorder callback. Hiding a button does not authorize an operation.
 - Merge updates to published Blade views into your overrides. Column attributes are now escaped. Use plain values and keep attribute names under application control.
 
+## Arabic translations
+
+The Arabic locale supports both PHP translations and `livewire-tables.use_json_translations`. If you published translations, merge the new keys from `resources/lang/php/ar/core.php` or `resources/lang/json/ar.json`. Keep the `:selected` and `:total` placeholders in the complete selection messages. The table uses the shorter messages when the total is unavailable. Other locales can supply the same keys or keep their existing labels.
+
+If you published the bulk action row, update `components/table/tr/bulk-actions.blade.php` and include the new `includes/selection-message.blade.php` template. Set `dir="rtl"` on the page or table container for Arabic layouts.
+
 ## Moving to Livewire 4
 
 To upgrade an application to Livewire 4, follow the [Livewire upgrade guide](https://livewire.laravel.com/docs/4.x/upgrading), then clear the application caches:

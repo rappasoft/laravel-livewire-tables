@@ -9,6 +9,14 @@ There are both Component/Table wide, and Filter specific configurations availabl
 
 ---
 
+## Custom templates
+
+Published templates using `<x-livewire-tables::tools.filter-pills.pills-item>` still render the current filter pill. For new templates, pass the same filter key and pill data to the main component.
+
+```blade
+<x-livewire-tables::filter-pill :$filterKey :$filterPillData />
+```
+
 ## Component Methods
 
 These methods apply across your whole table

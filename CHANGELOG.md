@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-livewire-tables` will be documented in this file
 
+## [v3.12.0] - 2027-01-01
+
+### Upgrading
+
+- If you published package templates, merge the updated sorting pills, bulk selection row and selection message view into your overrides. Refresh published Arabic translations in your chosen format. Back up customizations before republishing.
+- Custom Bootstrap selectors that target sorting links or badges should use the button and pill classes described in the [sorting guide](docs/sorting/available-methods.md). The [legacy filter pill view](docs/filters/filter-pills.md) still works.
+
+### Changes
+
+- Match Bootstrap 4 and 5 sorting pills to the filter toolbar. Native buttons support keyboard activation and identify which sort they remove. Consolidate the legacy filter pill markup with the current view. Adapted from @cbz1991 in [#2338](https://github.com/rappasoft/laravel-livewire-tables/pull/2338) and [#2339](https://github.com/rappasoft/laravel-livewire-tables/pull/2339).
+- Improve Arabic PHP and JSON labels, empty states and confirmations. Keep selection counts in reading order and omit unavailable totals. Adapted from @cs-anan-adel in [#2344](https://github.com/rappasoft/laravel-livewire-tables/pull/2344) and [#2345](https://github.com/rappasoft/laravel-livewire-tables/pull/2345).
+
 ## [v3.11.0] - 2027-01-01
 
 ### Upgrade Notes
