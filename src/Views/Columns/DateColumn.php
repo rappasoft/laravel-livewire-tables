@@ -34,7 +34,7 @@ class DateColumn extends Column
     {
         try {
             $dateTime = $this->getValue($row);
-            if ($dateTime != '' && $dateTime != null) {
+            if ($dateTime !== null && $dateTime !== '') {
                 if ($dateTime instanceof DateTimeInterface) {
                     return $dateTime->format($this->getOutputFormat());
                 } else {

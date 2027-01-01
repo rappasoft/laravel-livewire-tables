@@ -17,14 +17,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        php: [8.3]
-        laravel: [11]
+        php: ['8.4']
+        laravel: [13]
         stability: [prefer-dist]
 
     name: PCOV - ${{ matrix.os }} - P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }}
     env:
       extensionKey: phpextensions-${{ matrix.os }}-P${{ matrix.php }}-withpcov
-      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pcov,pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo
+      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pcov, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo
 
     steps:
       - name: Checkout code
@@ -46,8 +46,9 @@ jobs:
           restore-keys: ${{ steps.extcache.outputs.key }}
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
+          tools: composer:v2
           php-version: ${{ matrix.php }}
           extensions: ${{ env.extensions }}
           ini-values: memory_limit=512M
@@ -69,24 +70,10 @@ jobs:
           key: ${{ matrix.os }}-PHP${{ matrix.php }}-L${{ matrix.laravel }}-composer-${{ hashFiles('**/composer.json') }}
           restore-keys: ${{ matrix.os }}-PHP${{ matrix.php }}-L${{ matrix.laravel }}-composer-
 
-      - name: Add token
-        env: 
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
+      - name: Install and audit dependencies
         run: |
-          composer config github-oauth.github.com $GITHUB_TOKEN
-          
-      - name: Allow verified upstream advisories for legacy compatibility tests
-        if: matrix.laravel == '10.*' || matrix.laravel == '11.*' || matrix.laravel == 11
-        run: composer config --json policy.advisories.ignore-id '{"PKSA-d5tc-s1qs-h781":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-m5cs-t1y6-qpcs":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-3r5d-mb8f-1qw9":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-mdq4-51ck-6kdq":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+."}'
-
-      - name: Install dependencies
-        run: composer require "laravel/framework:${{ matrix.laravel }}.*" --no-interaction --no-update
-
-      - name: Update dependencies
-        run: composer update --${{ matrix.stability }} --no-interaction
-
-      - name: Audit dependencies
-        run: composer audit
+          composer update --${{ matrix.stability }} --no-interaction --no-progress --with "laravel/framework:${{ matrix.laravel }}.*"
+          composer audit --locked
 
       - name: Setup problem matchers for PHPUnit
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
@@ -101,5 +88,3 @@ jobs:
         with:
           files: ./coverage.xml
           verbose: true
-
-
