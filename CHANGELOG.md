@@ -6,9 +6,10 @@ All notable changes to `laravel-livewire-tables` will be documented in this file
 
 ### Upgrade Notes
 
-- The browser can no longer call this package's configuration methods (`setPrimaryKey()`, `setConfigurableArea()`, `setPaginationDisabled()` and the rest) on a table. Methods your own component defines are unaffected. If your frontend calls another package method directly, for example `$wire.setPerPage(25)`, add it by overriding `browserCallableMethods()`.
-- `reorderStatus`, `currentlyReorderingStatus` and `defaultReorderColumn` are now locked properties. Set them in `configure()`; they can no longer be set with `wire:model` or `$wire.set()`.
-- `reorder()` now only receives `[primary key, position]` for rows returned by your `builder()`, with the position cast to an integer.
+- Update Livewire to `^3.8.15 || ^4.4.14` and run `composer audit`. Use the latest security patches on Laravel 12 or 13. The [installation guide](docs/start/installation.md) covers custom tables and published views.
+- The browser can no longer call this package's configuration methods (`setPrimaryKey()`, `setConfigurableArea()`, `setPaginationDisabled()` and the rest) on a table. Application actions remain callable except for the configured reorder callback. If your frontend calls another package method directly, for example `$wire.setPerPage(25)`, add it by overriding `browserCallableMethods()`.
+- `reorderStatus`, `currentlyReorderingStatus` and `defaultReorderColumn` are now locked properties. Set them in `configure()`.
+- Custom frontends must call `storeReorder()` instead of invoking the configured callback directly. `reorder()` now only receives `[primary key, position]` for rows returned by your `builder()`, with the position cast to an integer.
 - `selected` is reduced to rows returned by your `builder()` (and allowed by `setBulkActionsRowFilter()`) whenever the browser updates it.
 
 ### Security
@@ -17,6 +18,11 @@ All notable changes to `laravel-livewire-tables` will be documented in this file
 - Escape attribute values on Link, Image, WireLink and ButtonGroup columns, and the colour of a ColorColumn.
 - Validate reorder rows and bulk action selections against the table's query, and ignore reorder calls when reordering is disabled.
 - Only external Livewire array filters accept replacement options from an event.
+
+### Fixes
+
+- Return null for filters with no custom position, including multi-select filters. Thanks to @rabbybubun for [#2343](https://github.com/rappasoft/laravel-livewire-tables/pull/2343).
+- Use named fixtures for nested Livewire components on PHP 8.6. Test both Livewire majors with Laravel 12 on PHP 8.2–8.5 and Laravel 13 on PHP 8.3–8.6. Retire legacy CI jobs and their advisory exceptions.
 
 ## [v3.10.0] - 2026-10-20
 

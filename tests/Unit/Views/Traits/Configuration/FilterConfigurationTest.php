@@ -4,6 +4,7 @@ namespace Rappasoft\LaravelLivewireTables\Tests\Unit\Views\Traits\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use Rappasoft\LaravelLivewireTables\Tests\TestCase;
+use Rappasoft\LaravelLivewireTables\Views\Filters\MultiSelectFilter;
 use Rappasoft\LaravelLivewireTables\Views\Filters\SelectFilter;
 
 #[Group('Filters')]
@@ -124,10 +125,20 @@ final class FilterConfigurationTest extends TestCase
         $this->assertTrue($filter->isResetByClearButton());
     }
 
+    public function test_multiselect_has_no_position_by_default(): void
+    {
+        $filter = MultiSelectFilter::make('Breed');
+        $this->assertNull($filter->getCustomPosition());
+
+        $filter->setFilterPosition('footer');
+        $this->assertSame('footer', $filter->getCustomPosition());
+    }
+
     public function test_can_set_custom_position(): void
     {
         $filter = SelectFilter::make('Active');
         $this->assertFalse($filter->hasCustomPosition());
+        $this->assertNull($filter->getCustomPosition());
         $filter->setFilterPosition('header');
         $this->assertTrue($filter->hasCustomPosition());
         $this->assertSame('header', $filter->getCustomPosition());

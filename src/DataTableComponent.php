@@ -30,8 +30,8 @@ abstract class DataTableComponent extends Component
 
     /**
      * The package methods the browser may call. Everything else this package defines is
-     * configuration and is refused, see Features\GuardBrowserCalls. Methods defined by the
-     * application itself are unaffected. Override to extend:
+     * configuration and is refused, see Features\GuardBrowserCalls. Application actions remain
+     * callable except for the configured reorder callback. Override to extend:
      * return [...parent::browserCallableMethods(), 'setPerPage'];
      *
      * @return array<int, string>

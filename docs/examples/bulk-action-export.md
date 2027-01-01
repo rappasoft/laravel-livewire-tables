@@ -3,10 +3,11 @@ title: Bulk Action Export
 weight: 3
 ---
 
-Here's an example on exporting your data from a bulk action using [Laravel Excel](https://laravel-excel.com):
+This [Laravel Excel](https://laravel-excel.com) example uses a user export policy. It exports only approved fields from records the current user can export.
 
 ```php
 use App\Exports\UsersExport;
+use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 
 public function bulkActions(): array
@@ -18,35 +19,36 @@ public function bulkActions(): array
 
 public function export()
 {
-    $users = $this->getSelected();
+    $users = $this->builder()->whereKey($this->getSelected())->get();
+    $rows = $users->map(function ($user) {
+        Gate::authorize('export', $user);
+
+        return $user->only(['id', 'name']);
+    });
 
     $this->clearSelected();
 
-    return Excel::download(new UsersExport($users), 'users.xlsx');
+    return Excel::download(new UsersExport($rows), 'users.xlsx');
 }
 ```
 
-The `UsersExport` class is a simple example of how to export data from a bulk action:
+The export class returns the authorized rows without running another query.
 
 ```php
 <?php
 
 namespace App\Exports;
 
-use App\Models\User;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 
 class UsersExport implements FromCollection
 {
-    public $users;
+    public function __construct(private Collection $rows) {}
 
-    public function __construct($users) {
-        $this->users = $users;
-    }
-
-    public function collection()
+    public function collection(): Collection
     {
-        return User::whereIn('id', $this->users)->get();
+        return $this->rows;
     }
 }
 ```

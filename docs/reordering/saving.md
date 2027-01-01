@@ -3,34 +3,24 @@ title: Saving
 weight: 3
 ---
 
-When you click the "Save" button, your ordered elements will be returned as an array, to the function you have configured.
+When the user clicks **Save**, the browser calls `storeReorder($rows)`. The table checks that reordering is enabled and keeps only rows returned by `builder()`. It passes the primary key and integer position of each row to your configured callback, which defaults to `reorder()`.
 
-You will receive a multi-dimensional array, containing an array item per record, with the primary key, and order field.
+Keep the callback protected and authorize updates in your application. Public callbacks also run through `storeReorder()`. A custom frontend must call `storeReorder()` directly. Configure the sort column and reordering status in `configure()`.
 
-The package only passes on rows that your `builder()` returns, reduced to the primary key and an integer order field, so it is in the correct format to perform upserts. You should still check that the user is allowed to reorder.
+For a users table with an `id` primary key and a `sort` column, this example uses the application's user update policy and rolls back the operation if any update fails.
 
 ```php
-public function reorder(array $items): void
+protected function reorder(array $items): void
 {
-    // $item[$this->getPrimaryKey()] ensures that the Primary Key is used to find the User
-    // 'sort' is the name of your "sort" field in your database
-    // $item[$this->getDefaultReorderColumn()] retrieves the field, as defined in setDefaultReorderSort('FIELD', 'ORDER')
-
-    foreach ($items as $item) {
-        User::find($item[$this->getPrimaryKey()])->update(['sort' => (int)$item[$this->getDefaultReorderColumn()]]);
-    }
+    \Illuminate\Support\Facades\DB::transaction(function () use ($items) {
+        foreach ($items as $item) {
+            $user = $this->builder()->whereKey($item['id'])->firstOrFail();
+            \Illuminate\Support\Facades\Gate::authorize('update', $user);
+            $user->sort = $item['sort'];
+            $user->saveOrFail();
+        }
+    });
 }
-
 ```
 
-If you have defined both the Primary Key, and the Order Column, and the fields match your database, then you could use an upsert().  Keep in mind that an upsert does not go through validation, and you should exercise caution with this approach
-```php
-public function reorder(array $items): void
-{
-    // First value is the array of items
-    // Second value should be the unique id (set in setPrimaryKey())
-    // Third value should be the field set in setDefaultReorderSort('FIELD', 'ORDER')
-    User::upsert($items, [$this->getPrimaryKey()], [$this->getDefaultReorderColumn()]);
-}
-
-```
+If you configure a different primary key or sort column, read the corresponding values with `$item[$this->getPrimaryKey()]` and `$item[$this->getDefaultReorderColumn()]`.

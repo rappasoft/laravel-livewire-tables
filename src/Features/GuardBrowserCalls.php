@@ -20,8 +20,13 @@ class GuardBrowserCalls extends ComponentHook
             return;
         }
 
-        // Only this package's own methods are policed: anything the application wrote
-        // (bulk actions, overrides) or Livewire provides (pagination) is left alone
+        // Even an application-defined public callback must go through storeReorder()
+        // so that row membership, fields and the reordering setting are checked.
+        if (strcasecmp($method, $this->component->getReorderMethod()) === 0) {
+            throw new MethodNotFoundException($method);
+        }
+
+        // Leave other application actions and Livewire's pagination methods alone.
         $packageSource = dirname(__DIR__).DIRECTORY_SEPARATOR;
 
         if (! str_starts_with((string) (new ReflectionMethod($this->component, $method))->getFileName(), $packageSource)) {

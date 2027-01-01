@@ -60,6 +60,20 @@ class OwnerScopedPetsTable extends LockedDownPetsTable
     }
 }
 
+class CustomReorderPetsTable extends LockedDownPetsTable
+{
+    public function configure(): void
+    {
+        parent::configure();
+        $this->setReorderEnabled()->setReorderMethod('savePositions');
+    }
+
+    public function savePositions(array $items): void
+    {
+        $this->orderedItems = $items;
+    }
+}
+
 class ReorderDisabledPetsTable extends OwnerScopedPetsTable
 {
     public function configure(): void
@@ -148,10 +162,7 @@ final class SecurityTest extends TestCase
 
     public function test_browser_cannot_include_a_view_through_a_configurable_area(): void
     {
-        $dir = sys_get_temp_dir().'/lt-security-views';
-        @mkdir($dir);
-        file_put_contents($dir.'/admin-only.blade.php', 'ADMIN-ONLY-VIEW');
-        View::addLocation($dir);
+        View::addLocation(__DIR__.'/../views');
 
         $component = Livewire::test(LockedDownPetsTable::class);
 
@@ -203,6 +214,27 @@ final class SecurityTest extends TestCase
         $this->assertSame(0, (int) Pet::find(2)->sort);
         $this->assertSame(0, (int) Pet::find(4)->sort);
         $this->assertNull(Pet::find(999));
+    }
+
+    public function test_browser_cannot_call_the_reorder_callback_directly(): void
+    {
+        $this->expectException(MethodNotFoundException::class);
+
+        Livewire::test(OwnerScopedPetsTable::class)->call('reorder', []);
+    }
+
+    public function test_custom_reorder_callback_only_runs_through_store_reorder(): void
+    {
+        $table = Livewire::test(CustomReorderPetsTable::class)
+            ->call('storeReorder', [
+                ['id' => 1, 'sort' => '5', 'name' => 'extra'],
+                ['id' => true, 'sort' => 6],
+                ['id' => 1.0, 'sort' => 7],
+            ])
+            ->assertSet('orderedItems', [['id' => 1, 'sort' => 5]]);
+
+        $this->expectException(MethodNotFoundException::class);
+        $table->call('savePositions', []);
     }
 
     public function test_reorder_does_nothing_when_reordering_is_disabled(): void

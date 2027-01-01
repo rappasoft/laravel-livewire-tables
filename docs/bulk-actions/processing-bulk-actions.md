@@ -3,39 +3,29 @@ title: Processing Bulk Actions
 weight: 3
 ---
 
-To process your bulk action you must have a method on the component with the same name as the key in the bulk actions array:
+Define a public method for each key in the bulk actions array. Use `getSelected()` to read selected primary keys and `clearSelected()` after a successful action.
+
+When the browser updates `selected`, the table checks the keys against `builder()` and any `setBulkActionsRowFilter()` callback. This adds a query for a nonempty selection, with larger selections checked in batches. A user can still call your public action when its button is hidden. Scope the query to the current user and authorize the operation inside the action.
+
+This example uses a users table with an `id` primary key and a user update policy.
 
 ```php
 public array $bulkActions = [
-    'exportSelected' => 'Export',
+    'activateSelected' => 'Activate',
 ];
 
-public function exportSelected()
+public function activateSelected(): void
 {
+    $users = $this->builder()->whereKey($this->getSelected())->get();
 
-}
-```
-
-You have access to the `selectedKeys` method to grab the IDs of the rows that were selected:
-
-```php
-public function exportSelected()
-{
-    foreach($this->getSelected() as $item)
-    {
-        // These are strings since they came from an HTML element
+    foreach ($users as $user) {
+        \Illuminate\Support\Facades\Gate::authorize('update', $user);
     }
-}
-```
 
-## Resetting
-
-After you process your action you'll probably want to reset the screen back to normal, for this you can call the `clearSelected` method at the end:
-
-```php
-public function exportSelected()
-{
-    ...
+    foreach ($users as $user) {
+        $user->active = true;
+        $user->saveOrFail();
+    }
 
     $this->clearSelected();
 }

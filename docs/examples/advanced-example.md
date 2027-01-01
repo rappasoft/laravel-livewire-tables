@@ -3,6 +3,8 @@ title: Advanced Example
 weight: 2
 ---
 
+This example uses a user update policy. Scope the query in your table builder to records the signed-in user can view.
+
 ```php
 <?php
 
@@ -10,6 +12,8 @@ namespace App\Livewire;
 
 use App\Models\{Tag,User};
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Columns\{BooleanColumn, ImageColumn};
@@ -210,25 +214,41 @@ class UsersTable extends DataTableComponent
         ];
     }
 
-    public function activate()
+    public function activate(): void
     {
-        User::whereIn('id', $this->getSelected())->update(['active' => true]);
+        $this->setSelectedUsersActive(true);
+    }
+
+    public function deactivate(): void
+    {
+        $this->setSelectedUsersActive(false);
+    }
+
+    protected function setSelectedUsersActive(bool $active): void
+    {
+        $users = $this->builder()->whereKey($this->getSelected())->get();
+
+        DB::transaction(function () use ($users, $active) {
+            foreach ($users as $user) {
+                Gate::authorize('update', $user);
+                $user->active = $active;
+                $user->saveOrFail();
+            }
+        });
 
         $this->clearSelected();
     }
 
-    public function deactivate()
+    protected function reorder(array $items): void
     {
-        User::whereIn('id', $this->getSelected())->update(['active' => false]);
-
-        $this->clearSelected();
-    }
-
-    public function reorder($items): void
-    {
-        foreach ($items as $item) {
-            User::find($item[$this->getPrimaryKey()])->update(['sort' => (int)$item[$this->getDefaultReorderColumn()]]);
-        }
+        DB::transaction(function () use ($items) {
+            foreach ($items as $item) {
+                $user = $this->builder()->whereKey($item['id'])->firstOrFail();
+                Gate::authorize('update', $user);
+                $user->sort = $item['sort'];
+                $user->saveOrFail();
+            }
+        });
     }
 }
 ```

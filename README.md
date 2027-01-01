@@ -1,7 +1,7 @@
 ![Package Logo](https://banners.beyondco.de/Laravel%20Livewire%20Tables.png?theme=light&packageName=rappasoft%2Flaravel-livewire-tables&pattern=hideout&style=style_1&description=A+dynamic+table+component+for+Laravel+Livewire&md=1&fontSize=100px&images=table)
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/rappasoft/laravel-livewire-tables.svg?style=flat-square)](https://packagist.org/packages/rappasoft/laravel-livewire-tables)
-[![Styling](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/php-cs-fixer.yml/badge.svg)](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/php-cs-fixer.yml)
+[![Styling](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/pint.yml/badge.svg)](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/pint.yml)
 [![Tests](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/run-tests.yml/badge.svg)](https://github.com/rappasoft/laravel-livewire-tables/actions/workflows/run-tests.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/rappasoft/laravel-livewire-tables.svg?style=flat-square)](https://packagist.org/packages/rappasoft/laravel-livewire-tables)
 [![codecov](https://codecov.io/gh/rappasoft/laravel-livewire-tables/graph/badge.svg?token=1B9VKO9KWG)](https://codecov.io/gh/rappasoft/laravel-livewire-tables)
@@ -19,13 +19,15 @@ A dynamic Laravel Livewire component for data tables.
 
 ## Installation
 
-You can install the package via composer:
+Install the package with Composer.
 
 ``` bash
 composer require rappasoft/laravel-livewire-tables
 ```
 
-Supports Livewire 3 and 4. Livewire includes [Alpine.js](https://alpinejs.dev); avoid loading a second copy in your application.
+Use the latest security patches for Laravel 12 or 13. The package requires Livewire `^3.8.15 || ^4.4.14`. Livewire includes [Alpine.js](https://alpinejs.dev), so load it only once.
+
+Check the [requirements](docs/start/requirements.md) and [upgrade notes](docs/start/installation.md) before upgrading custom tables. The browser can call a limited set of package methods. Submit reordered rows through `storeReorder()` and authorize writes and exports in your application.
 
 ## Documentation and Usage Instructions
 
@@ -65,12 +67,13 @@ class UsersTable extends DataTableComponent
 
 ```
 
-### [See advanced example](https://rappasoft.com/docs/laravel-livewire-tables/v2/examples/advanced-example)
+### [See advanced example](https://rappasoft.com/docs/laravel-livewire-tables/v3/examples/advanced-example)
 
 ## Testing
 
 ```bash
 composer test
+node --test tests/JavaScript/reordering.test.cjs
 ```
 
 ## Changelog

@@ -6,357 +6,55 @@ on:
       - 'development'
       - 'master'
 
+permissions:
+  contents: read
+
 jobs:
-  test-laravel10:
-    runs-on: ${{ matrix.os }}
+  test:
+    name: PULL PHP-${{ matrix.php }} - Laravel-${{ matrix.laravel }} - Livewire-${{ matrix.livewire }}
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
-        os: [ubuntu-latest]
-        php: [8.1, 8.2, 8.3]
-        laravel: [10.*]
-        livewire: [3.*, 4.*]
-        stability: [prefer-dist]
-
-    name: PULL PHP-${{ matrix.php }} - Laravel-10 - Livewire-${{ matrix.livewire }}
-    env:
-      extensionKey: phpextensions-${{ matrix.os }}-P${{ matrix.php }}
-      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo, :psr
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        laravel: [12, 13]
+        livewire: ['3.*', '4.*']
+        exclude:
+          - laravel: 12
+            php: '8.6'
+          - laravel: 13
+            php: '8.2'
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-        
-      - name: Setup cache environment
-        id: extcache
-        uses: shivammathur/cache-extensions@v1
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          key: ${{ env.extensionKey }}
-
-      - name: Cache extensions
-        uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
+      - uses: actions/checkout@v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
+          tools: composer:v2
+          extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo, :psr
           ini-values: memory_limit=512M
           coverage: none
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup problem matchers for PHP
-        run: echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-
-      - name: Get composer cache directory
+      - name: Get Composer cache directory
         id: composer-cache
-        run: |
-          echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ matrix.os }}-PHP${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ matrix.os }}-PHP${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-
+          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.livewire }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-${{ matrix.php }}-
 
-      - name: Add token
-        env: 
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
+      - name: Install and audit dependencies
         run: |
-          composer config github-oauth.github.com $GITHUB_TOKEN
-          
-      - name: Allow verified upstream advisories for legacy compatibility tests
-        if: matrix.laravel == '10.*' || matrix.laravel == '11.*' || matrix.laravel == 11
-        run: composer config --json policy.advisories.ignore-id '{"PKSA-d5tc-s1qs-h781":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-m5cs-t1y6-qpcs":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-3r5d-mb8f-1qw9":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-mdq4-51ck-6kdq":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-b41t-wbzk-9q51":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+."}'
+          composer validate --strict
+          composer update --prefer-dist --no-interaction --no-progress \
+            --with "laravel/framework:${{ matrix.laravel }}.*" \
+            --with "livewire/livewire:${{ matrix.livewire }}"
+          composer audit --locked
 
-      - name: Install dependencies
-        run: composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
-
-      - name: Update dependencies
-        run: composer update --${{ matrix.stability }} --no-interaction
-
-      - name: Audit dependencies
-        run: composer audit
-
-      - name: Setup problem matchers for PHPUnit
-        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
-
-      # Laravel 10/11 generate facade cache files non-atomically; parallel workers can read incomplete files.
-      - name: Run Unit Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Unit Test Suite" --no-coverage
-
-      - name: Run Visuals Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Visuals Test Suite" --no-coverage
-
-  test-laravel11:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        os: [ubuntu-latest]
-        php: [8.2, 8.3, 8.4]
-        laravel: [11.*]
-        livewire: [3.*, 4.*]
-        stability: [prefer-dist]
-
-    name: PULL PHP-${{ matrix.php }} - Laravel-11 - Livewire-${{ matrix.livewire }}
-    env:
-      extensionKey: phpextensions-${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}
-      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo, :psr
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-        
-      - name: Setup cache environment
-        id: extcache
-        uses: shivammathur/cache-extensions@v1
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          key: ${{ env.extensionKey }}
-
-      - name: Cache extensions
-        uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          ini-values: memory_limit=512M
-          coverage: none
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup problem matchers for PHP
-        run: echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-
-      - name: Get composer cache directory
-        id: composer-cache
-        run: |
-          echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-
-
-      - name: Add token
-        env: 
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
-        run: |
-          composer config github-oauth.github.com $GITHUB_TOKEN
-          
-      - name: Allow verified upstream advisories for legacy compatibility tests
-        if: matrix.laravel == '10.*' || matrix.laravel == '11.*' || matrix.laravel == 11
-        run: composer config --json policy.advisories.ignore-id '{"PKSA-d5tc-s1qs-h781":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-m5cs-t1y6-qpcs":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-3r5d-mb8f-1qw9":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-mdq4-51ck-6kdq":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-b41t-wbzk-9q51":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+."}'
-
-      - name: Install dependencies
-        run: composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
-
-      - name: Update dependencies
-        run: composer update --${{ matrix.stability }} --no-interaction
-
-      - name: Audit dependencies
-        run: composer audit
-
-      - name: Setup problem matchers for PHPUnit
-        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
-
-      # Laravel 10/11 generate facade cache files non-atomically; parallel workers can read incomplete files.
-      - name: Run Unit Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Unit Test Suite" --no-coverage
-
-      - name: Run Visuals Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Visuals Test Suite" --no-coverage
-
-  test-laravel12:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        os: [ubuntu-latest]
-        php: [8.2, 8.3, 8.4]
-        laravel: [12.*]
-        livewire: [3.*, 4.*]
-        stability: [prefer-dist]
-
-    name: PULL PHP-${{ matrix.php }} - Laravel-12 - Livewire-${{ matrix.livewire }}
-    env:
-      extensionKey: phpextensions-${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}
-      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo, :psr
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-        
-      - name: Setup cache environment
-        id: extcache
-        uses: shivammathur/cache-extensions@v1
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          key: ${{ env.extensionKey }}
-
-      - name: Cache extensions
-        uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          ini-values: memory_limit=512M
-          coverage: none
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup problem matchers for PHP
-        run: echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-
-      - name: Get composer cache directory
-        id: composer-cache
-        run: |
-          echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-
-
-      - name: Add token
-        env: 
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
-        run: |
-          composer config github-oauth.github.com $GITHUB_TOKEN
-          
-      - name: Allow verified upstream advisories for legacy compatibility tests
-        if: matrix.laravel == '10.*' || matrix.laravel == '11.*' || matrix.laravel == 11
-        run: composer config --json policy.advisories.ignore-id '{"PKSA-d5tc-s1qs-h781":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-m5cs-t1y6-qpcs":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-3r5d-mb8f-1qw9":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-mdq4-51ck-6kdq":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-b41t-wbzk-9q51":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+."}'
-
-      - name: Install dependencies
-        run: composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
-
-      - name: Update dependencies
-        run: composer update --${{ matrix.stability }} --no-interaction
-
-      - name: Audit dependencies
-        run: composer audit
-
-      - name: Setup problem matchers for PHPUnit
-        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
-
-      - name: Run Unit Tests
-        run: php ./vendor/bin/paratest --testsuite "Laravel Livewire Tables Unit Test Suite" --no-coverage
-
-      - name: Run Visuals Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Visuals Test Suite" --no-coverage
-
-  test-laravel13:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        os: [ubuntu-latest]
-        php: [8.3, 8.4, 8.5]
-        laravel: [13.*]
-        livewire: [3.*, 4.*]
-        stability: [prefer-dist]
-
-    name: PULL PHP-${{ matrix.php }} - Laravel-13 - Livewire-${{ matrix.livewire }}
-    env:
-      extensionKey: phpextensions-${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}
-      extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo, :psr
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-        
-      - name: Setup cache environment
-        id: extcache
-        uses: shivammathur/cache-extensions@v1
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          key: ${{ env.extensionKey }}
-
-      - name: Cache extensions
-        uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ matrix.os }}-${{ steps.extcache.outputs.key }}
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ env.extensions }}
-          ini-values: memory_limit=512M
-          coverage: none
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup problem matchers for PHP
-        run: echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-
-      - name: Get composer cache directory
-        id: composer-cache
-        run: |
-          echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v6.1.0
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ matrix.os }}-P${{ matrix.php }}-L${{ matrix.laravel }}-LW${{ matrix.livewire }}-composer-
-
-      - name: Add token
-        env: 
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
-        run: |
-          composer config github-oauth.github.com $GITHUB_TOKEN
-          
-      - name: Allow verified upstream advisories for legacy compatibility tests
-        if: matrix.laravel == '10.*' || matrix.laravel == '11.*' || matrix.laravel == 11
-        run: composer config --json policy.advisories.ignore-id '{"PKSA-d5tc-s1qs-h781":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-m5cs-t1y6-qpcs":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-3r5d-mb8f-1qw9":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-mdq4-51ck-6kdq":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+.","PKSA-b41t-wbzk-9q51":"Legacy Laravel 10/11 compatibility tests only; production apps must use patched Laravel 12.69+ or 13.30+."}'
-
-      - name: Install dependencies
-        run: composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
-
-      - name: Update dependencies
-        run: composer update --${{ matrix.stability }} --no-interaction
-
-      - name: Audit dependencies
-        run: composer audit
-
-      - name: Setup problem matchers for PHPUnit
-        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
-
-      - name: Run Unit Tests
-        run: php ./vendor/bin/paratest --testsuite "Laravel Livewire Tables Unit Test Suite" --no-coverage
-
-      - name: Run Visuals Tests
-        run: php ./vendor/bin/phpunit --testsuite "Laravel Livewire Tables Visuals Test Suite" --no-coverage
+      - name: Run all PHPUnit suites
+        run: vendor/bin/phpunit --no-coverage

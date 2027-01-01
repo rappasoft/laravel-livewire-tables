@@ -195,7 +195,11 @@ trait WithReordering
         $key = $this->getPrimaryKey();
         $column = $this->getDefaultReorderColumn();
 
-        $rows = array_filter($rows, fn ($row) => is_array($row) && isset($row[$key], $row[$column]) && is_scalar($row[$key]) && is_numeric($row[$column]));
+        $rows = array_filter($rows, fn ($row) => is_array($row)
+            && isset($row[$key], $row[$column])
+            && (is_string($row[$key]) || is_int($row[$key]))
+            && is_numeric($row[$column])
+        );
         $known = array_flip($this->onlyKeysInTable(array_column($rows, $key)));
 
         return array_values(array_map(

@@ -3,10 +3,11 @@ title: Requirements
 weight: 1
 ---
 
-The following are required to use this package regardless of what theme you choose:
+Use the latest security patch of a [supported Laravel release](https://laravel.com/docs/releases#support-policy) and a compatible [Livewire](https://livewire.laravel.com) version.
 
-- PHP 8.1+ (8.3+ if you are on Laravel 13)
-- [Laravel 10.x, 11.x, 12.x or 13.x](https://laravel.com)
-- [Laravel Livewire 3.x or 4.x](https://livewire.laravel.com)
+| Laravel | PHP versions tested | Livewire versions accepted |
+| --- | --- | --- |
+| 12 | 8.2 through 8.5 | 3.8.15 or newer 3.x, or 4.4.14 or newer 4.x |
+| 13 | 8.3 through 8.6 | 3.8.15 or newer 3.x, or 4.4.14 or newer 4.x |
 
-Laravel 10 and 11 compatibility is retained, but these releases are outside security support and have unresolved upstream advisories. Use Laravel 12.69+ or 13.30+ in production. Known framework advisories are allowlisted only in the legacy CI jobs; the package does not disable Composer security checks for applications.
+Composer still permits PHP 8.1 and Laravel 10 or 11 for legacy applications. Those releases are outside security support and no longer run in the package test matrix. Upgrade applications to a supported combination and run `composer audit` against the installed dependencies.
