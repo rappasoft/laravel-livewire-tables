@@ -5,6 +5,10 @@
         $colspan = $this->getColspanCount();
         $selectAll = $this->selectAllIsEnabled();
         $simplePagination = $this->isPaginationMethod('simple');
+        $showSelectionTotal = $this->paginationIsEnabled() && ! $simplePagination && ! $this->hasBulkActionsRowFilter()
+            && (! $this->isPaginationMethod('cursor') || $this->getShouldRetrieveTotalItemCount());
+        $allMessage = $localisationPath.($showSelectionTotal ? 'selection_all_with_total' : 'selection_all');
+        $promptMessage = $localisationPath.($showSelectionTotal ? 'selection_prompt_with_total' : 'selection_prompt');
     @endphp
 
     {{-- Keep inherited Alpine scope when Livewire 3 detaches this row during reordering. --}}
@@ -19,11 +23,15 @@
         <x-livewire-tables::table.td.plain :colspan="$colspan">
             <template x-if="selectedItems.length == paginationTotalItemCount || selectAllStatus">
                 <div wire:key="{{ $tableName }}-all-selected">
-                    <span>
-                        {{ __($localisationPath.'You are currently selecting all') }}
-                        @if(!$simplePagination) <strong><span x-text="paginationTotalItemCount"></span></strong> @endif
-                        {{ __($localisationPath.'rows') }}.
-                    </span>
+                    @if (\Illuminate\Support\Facades\Lang::hasForLocale($allMessage))
+                        @include('livewire-tables::includes.selection-message', ['messageKey' => $allMessage])
+                    @else
+                        <span>
+                            {{ __($localisationPath.'You are currently selecting all') }}
+                            @if(!$simplePagination) <strong><span x-text="paginationTotalItemCount"></span></strong> @endif
+                            {{ __($localisationPath.'rows') }}.
+                        </span>
+                    @endif
 
                     <button
                         x-on:click="clearSelected"
@@ -44,12 +52,16 @@
 
             <template x-if="selectedItems.length !== paginationTotalItemCount && !selectAllStatus">
                 <div wire:key="{{ $tableName }}-some-selected">
-                    <span>
-                        {{ __($localisationPath.'You have selected') }}
-                        <strong><span x-text="selectedItems.length"></span></strong>
-                        {{ __($localisationPath.'rows, do you want to select all') }}
-                        @if(!$simplePagination) <strong><span x-text="paginationTotalItemCount"></span></strong> @endif
-                    </span>
+                    @if (\Illuminate\Support\Facades\Lang::hasForLocale($promptMessage))
+                        @include('livewire-tables::includes.selection-message', ['messageKey' => $promptMessage])
+                    @else
+                        <span>
+                            {{ __($localisationPath.'You have selected') }}
+                            <strong><span x-text="selectedItems.length"></span></strong>
+                            {{ __($localisationPath.'rows, do you want to select all') }}
+                            @if(!$simplePagination) <strong><span x-text="paginationTotalItemCount"></span></strong> @endif
+                        </span>
+                    @endif
 
                     <button
                         x-on:click="selectAllOnPage()"

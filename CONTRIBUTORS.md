@@ -6,7 +6,7 @@
 | Language | Contributor(s) |
 | --- | --- |
 | Albanian (SQ) | [channor] (https://github.com/channor) |
-| Arabic (AR) | None |
+| Arabic (AR) | [cs-anan-adel](https://github.com/cs-anan-adel) |
 | Catalan (CA) | None |
 | Brazilian (pt_BR) | [irineujunior](https://github.com/irineujunior)|
 | Chinese - Taiwan (TW)	| None |

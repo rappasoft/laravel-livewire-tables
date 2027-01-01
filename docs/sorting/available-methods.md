@@ -153,6 +153,12 @@ public function configure(): void
 }
 ```
 
+## Bootstrap sorting pills
+
+Bootstrap 4 and 5 use the same pill styles as the filter toolbar. Each remove button names its column. Press Enter or Space on a focused button to remove one sort or clear all sorts. Tailwind keeps its existing markup.
+
+If you published the sorting view, merge `resources/views/components/tools/sorting-pills.blade.php` into your override. Update any CSS that targets Bootstrap badges or links to use `.lwt-pill`, `.lwt-pill__remove` and `.lwt-pills__clear`. The attribute methods below still accept custom classes and data attributes. Set `default-styling` to `false` to replace the default styling on a pill or button.
+
 ## setSortingPillsItemAttributes
 Allows for customisation of the appearance of the "Sorting Pills Item"
 
